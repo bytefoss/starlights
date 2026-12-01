@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -141,39 +143,42 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           ),
         ),
         Expanded(
-          child: StarView(
-            geometry: star.geometry,
-            liveColors: star.liveColors,
-            accentColor: scheme.primary,
-            highlightedLeds: widget.location == AppRoutes.style
-                ? [for (final partIndex in star.selectedParts) star.parts[partIndex].leds]
-                : const [],
-            ringedCorner: star.calibrationCorner,
-            isEditing: star.calibrationCorner != null,
-            hasGlow: star.hasPreviewGlow,
-            hasDots: star.hasPreviewDots,
-            glowStrength: star.previewGlowStrength,
-            ledSize: star.previewLedSize,
-            hasNumbers: star.hasPreviewNumbers,
-            onCornerPicked: (corner, touched) {
-              _draggedCorner = corner;
-              _dragGrip = star.geometry.cornerPoints[corner] - touched;
-              star.rememberShape(); // the whole drag is one step to undo
-              star.showCalibrationLeds(corner);
-            },
-            onCornerMoved: (point) {
-              if (_draggedCorner != null) star.moveCorner(_draggedCorner!, point + _dragGrip);
-            },
-            onTouchEnded: () => _draggedCorner = null,
-            onLedTouched: (led, {required isFirstTouch}) {
-              if (isPainting && star.calibrationCorner == null) {
-                ref.read(shapePlayerProvider).stopShape();
-                star.paintWithBrush(led);
-              }
-              if (widget.location == AppRoutes.style && isFirstTouch && star.parts.length > 1) {
-                star.togglePart(star.parts.indexWhere((part) => part.leds.contains(led)));
-              }
-            },
+          child: _WaitingPulse(
+            isWaiting: star.isAwaitingLiveColors,
+            child: StarView(
+              geometry: star.geometry,
+              liveColors: star.liveColors,
+              accentColor: scheme.primary,
+              highlightedLeds: widget.location == AppRoutes.style
+                  ? [for (final partIndex in star.selectedParts) star.parts[partIndex].leds]
+                  : const [],
+              ringedCorner: star.calibrationCorner,
+              isEditing: star.calibrationCorner != null,
+              hasGlow: star.hasPreviewGlow,
+              hasDots: star.hasPreviewDots,
+              glowStrength: star.previewGlowStrength,
+              ledSize: star.previewLedSize,
+              hasNumbers: star.hasPreviewNumbers,
+              onCornerPicked: (corner, touched) {
+                _draggedCorner = corner;
+                _dragGrip = star.geometry.cornerPoints[corner] - touched;
+                star.rememberShape(); // the whole drag is one step to undo
+                star.showCalibrationLeds(corner);
+              },
+              onCornerMoved: (point) {
+                if (_draggedCorner != null) star.moveCorner(_draggedCorner!, point + _dragGrip);
+              },
+              onTouchEnded: () => _draggedCorner = null,
+              onLedTouched: (led, {required isFirstTouch}) {
+                if (isPainting && star.calibrationCorner == null) {
+                  ref.read(shapePlayerProvider).stopShape();
+                  star.paintWithBrush(led);
+                }
+                if (widget.location == AppRoutes.style && isFirstTouch && star.parts.length > 1) {
+                  star.togglePart(star.parts.indexWhere((part) => part.leds.contains(led)));
+                }
+              },
+            ),
           ),
         ),
         if (!star.isReachable && !star.isLoading)
@@ -409,4 +414,67 @@ class _SheetHeader extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(_SheetHeader oldDelegate) =>
       oldDelegate.tabIndex != tabIndex || oldDelegate.color != color;
+}
+
+/// Breathes the star's grey outline while the app waits for its colours, so a slow
+/// connection does not look like a star that is switched off. It starts only after
+/// a moment, since a quick connection needs no sign, and gives up after a while: a
+/// star that never sends colours should sit still.
+class _WaitingPulse extends StatefulWidget {
+  const _WaitingPulse({required this.isWaiting, required this.child});
+
+  final bool isWaiting;
+  final Widget child;
+
+  @override
+  State<_WaitingPulse> createState() => _WaitingPulseState();
+}
+
+class _WaitingPulseState extends State<_WaitingPulse> with SingleTickerProviderStateMixin {
+  late final _breath = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  Timer? _startTimer;
+  Timer? _giveUpTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isWaiting) _startWaiting();
+  }
+
+  @override
+  void didUpdateWidget(_WaitingPulse oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isWaiting == oldWidget.isWaiting) return;
+    if (widget.isWaiting) {
+      _startWaiting();
+    } else {
+      _stopWaiting();
+    }
+  }
+
+  void _startWaiting() {
+    _startTimer = Timer(const Duration(milliseconds: 600), () => _breath.repeat(reverse: true));
+    _giveUpTimer = Timer(const Duration(seconds: 12), _stopWaiting);
+  }
+
+  void _stopWaiting() {
+    _startTimer?.cancel();
+    _giveUpTimer?.cancel();
+    _breath.animateTo(0, duration: const Duration(milliseconds: 200));
+  }
+
+  @override
+  void dispose() {
+    _startTimer?.cancel();
+    _giveUpTimer?.cancel();
+    _breath.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // with animations switched off on the phone, the outline simply waits
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    return FadeTransition(opacity: Tween<double>(begin: 1, end: 0.35).animate(_breath), child: widget.child);
+  }
 }

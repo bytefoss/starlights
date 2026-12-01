@@ -154,6 +154,10 @@ class StarController extends ChangeNotifier {
   Timer? _reconnectTimer;
   Timer? _liveCheckTimer;
   bool _hasLiveFrame = false; // whether a live frame came since the last check
+
+  /// True from connecting until the star's first live colours arrive: the drawing is
+  /// still the grey outline, and the screen shows that it is waiting.
+  bool isAwaitingLiveColors = false;
   bool _isDisposed = false;
   List<String> _paletteNames = [];
   final Map<int, String> _pendingPaint = {};
@@ -258,6 +262,7 @@ class StarController extends ChangeNotifier {
       // ask the star to start or stop sending its colours
       _liveSocket?.sink.add(isPreviewLive ? '{"lv":true}' : '{"lv":false}');
       if (!isPreviewLive) liveColors.value = List.filled(geometry.ledCount, const Color(0xFF222222));
+      isAwaitingLiveColors = isPreviewLive && isReachable;
     }
     notifyListeners();
     final preferences = await SharedPreferences.getInstance();
@@ -326,6 +331,7 @@ class StarController extends ChangeNotifier {
 
   Future<void> loadStar() async {
     isLoading = true;
+    isAwaitingLiveColors = isPreviewLive;
     notifyListeners();
     try {
       // one request at a time, the ESP8266 handles few connections
@@ -416,6 +422,7 @@ class StarController extends ChangeNotifier {
   // A star that stops answering goes dark in the drawing, so stale colours never pass for live ones.
   void _markUnreachable() {
     isReachable = false;
+    isAwaitingLiveColors = false;
     liveColors.value = List.filled(geometry.ledCount, const Color(0xFF222222));
   }
 
@@ -711,6 +718,10 @@ class StarController extends ChangeNotifier {
         }
         final liveBytes = message as Uint8List;
         _hasLiveFrame = true;
+        if (isAwaitingLiveColors) {
+          isAwaitingLiveColors = false;
+          notifyListeners();
+        }
         if (isLiveViewPaused || !isPreviewLive || liveBytes.length < 5 || liveBytes[0] != 76) return; // 'L' marks a live frame
         final firstColorByte = liveBytes[1] == 2 ? 4 : 2;
         final ledCount = geometry.ledCount;
