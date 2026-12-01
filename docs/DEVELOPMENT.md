@@ -23,6 +23,13 @@ flutter build apk --release --split-per-abi
   -validity 10000 -alias star`), then write `android/key.properties` with
   `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. An APK signed with a
   new key cannot be installed over one signed with another; uninstall first.
+- Publishing: `.github/workflows/release.yml` does it. Bump `version:` in
+  `pubspec.yaml`, commit, then push a tag with the same number (`git tag v1.2.0`,
+  `git push origin v1.2.0`). The workflow checks the tag against `pubspec.yaml`,
+  runs the analyzer and tests, builds the signed APKs and publishes them as a
+  GitHub release. It needs three repository secrets: `KEYSTORE_BASE64` (the
+  keystore file, base64-encoded), `KEYSTORE_PASSWORD` and `KEY_ALIAS`, and refuses
+  to publish without them.
 - Bump `version:` in `pubspec.yaml` for a release you hand to others; the `+N`
   build number must go up, or phones refuse it as an update.
 - The "newer WLED is out" notice asks GitHub, so it is off unless you build with
