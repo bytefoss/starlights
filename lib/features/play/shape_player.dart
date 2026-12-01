@@ -319,6 +319,10 @@ class ShapePlayer extends ChangeNotifier {
       _stopwatch
         ..reset()
         ..start();
+      // these are times on that stopwatch: left over from the last animation they would
+      // sit in the future, and the shake sparkles and the beat would run on until it caught up
+      _lastShakeSeconds = -9;
+      _lastBeatSeconds = -9;
       if (tiltShapes.containsKey(shapeName)) {
         // tilting the phone moves the light, it must not turn the screen
         unawaited(SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]));
