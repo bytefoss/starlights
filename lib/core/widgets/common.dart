@@ -110,15 +110,17 @@ class FieldLabel extends StatelessWidget {
 }
 
 class HintText extends StatelessWidget {
-  const HintText(this.text, {super.key});
+  const HintText(this.text, {super.key, this.textAlign});
 
   final String text;
+  final TextAlign? textAlign;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: Text(
       text,
+      textAlign: textAlign,
       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),

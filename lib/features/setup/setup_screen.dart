@@ -17,7 +17,7 @@ import '../../data/wled_releases.dart';
 
 /// Ready-made shapes to start from. Each answers the corners for a number of points
 /// and an inner-corner depth; from there any corner can be dragged by hand.
-final _shapePresets = <String, List<Offset> Function(int pointCount, double innerRatio)>{
+final shapePresets = <String, List<Offset> Function(int pointCount, double innerRatio)>{
   'Star': (pointCount, innerRatio) => StarGeometry.listStarCorners(List.filled(pointCount, 1.0), innerRatio),
   // every other ray shorter, as on a starburst
   'Long and short': (pointCount, innerRatio) => StarGeometry.listStarCorners([
@@ -702,7 +702,7 @@ class _PresetSheetState extends ConsumerState<_PresetSheet> {
       if (_presetName == 'Long and short' && _pointCount.isOdd) _pointCount++;
       _innerRatio = innerRatio ?? _innerRatio;
     });
-    ref.read(starProvider).applyShape(_shapePresets[_presetName]!(_pointCount, _innerRatio));
+    ref.read(starProvider).applyShape(shapePresets[_presetName]!(_pointCount, _innerRatio));
   }
 
   @override
@@ -722,7 +722,7 @@ class _PresetSheetState extends ConsumerState<_PresetSheet> {
             Wrap(
               spacing: Spacing.sm,
               children: [
-                for (final presetName in _shapePresets.keys)
+                for (final presetName in shapePresets.keys)
                   ChoiceChip(
                     label: Text(presetName),
                     selected: presetName == _presetName,

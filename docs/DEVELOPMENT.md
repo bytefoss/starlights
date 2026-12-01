@@ -37,9 +37,10 @@ flutter build apk --release --split-per-abi
 
 ## First run on the phone
 The phone must be on the same Wi-Fi as the star. On first launch a short setup
-runs: it searches the Wi-Fi for WLED devices, you
-pick the star or type its address, it offers to place the corners if the star
-has no saved setup, and shows three tips. It does not show again.
+runs: it searches the Wi-Fi for WLED devices and shows each one found as a card,
+where **Blink** flashes the real star to tell it from the others. You connect to
+one, or type its address. A star with no saved shape then gets to pick one of the
+presets; a star that has one goes straight in. It does not show again.
 
 If the star later stops answering, the main screen offers **Find star**, which
 reopens the search. Give the star a fixed address in the router so it does not
