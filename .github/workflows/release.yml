@@ -55,6 +55,8 @@ jobs:
             "$RUNNER_TEMP/release.jks" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEYSTORE_PASSWORD" > android/key.properties
 
       - run: flutter build apk --release --split-per-abi
+      # one APK that runs on every phone, for people who do not know which of the others to pick
+      - run: flutter build apk --release
 
       - name: Publish the release
         env:
@@ -64,4 +66,5 @@ jobs:
           for abi in arm64-v8a armeabi-v7a; do
             mv "app-$abi-release.apk" "StarLights-${GITHUB_REF_NAME#v}-$abi.apk"
           done
+          mv app-release.apk "StarLights-${GITHUB_REF_NAME#v}-universal.apk"
           gh release create "$GITHUB_REF_NAME" StarLights-*.apk --repo "$GITHUB_REPOSITORY" --title "StarLights ${GITHUB_REF_NAME#v}" --generate-notes

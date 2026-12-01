@@ -168,6 +168,8 @@ also say when a newer WLED is out.
 ## Install
 
 1. Download the APK from the [latest release](../../releases/latest) onto the phone.
+   The `universal` one runs on every phone; `arm64-v8a` is smaller and fits nearly
+   all current phones.
 2. Open it. Android asks you to allow installing from that source the first time.
 
 Or [build it yourself](#build-from-source).
