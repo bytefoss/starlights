@@ -208,6 +208,8 @@ its clock every time it connects.
   and sunset timers. It is rounded to about a kilometre and sent to the star,
   nowhere else.
 
+The full [privacy policy](PRIVACY.md) says the same in more detail.
+
 ## Build from source
 
 You need [Flutter](https://docs.flutter.dev/get-started/install) (Dart 3.13 or
