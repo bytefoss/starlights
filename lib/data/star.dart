@@ -380,10 +380,20 @@ class StarController extends ChangeNotifier {
       await _rememberStar();
       unawaited(_writeWidgetData());
       _openLiveSocket();
-      // the presets too, so the widget has them without the Presets tab ever being opened
-      unawaited(loadPresets());
-      // keep the star's clock right for its timers
-      unawaited(postState({'time': DateTime.now().millisecondsSinceEpoch ~/ 1000}));
+      // One at a time, and only once the live connection is open: the ESP8266 answers
+      // "busy" to a request that arrives while it is still opening one.
+      final liveSocket = _liveSocket;
+      unawaited(() async {
+        try {
+          await liveSocket?.ready;
+        } catch (error) {
+          debugPrint('loadStar: $error');
+        }
+        // the presets too, so the widget has them without the Presets tab ever being opened
+        await loadPresets();
+        // keep the star's clock right for its timers
+        await postState({'time': DateTime.now().millisecondsSinceEpoch ~/ 1000});
+      }());
     } catch (error) {
       debugPrint('loadStar: $error');
       _markUnreachable();
@@ -689,6 +699,10 @@ class StarController extends ChangeNotifier {
       (message) {
         if (message is String) {
           final pushed = jsonDecode(message);
+          // error 3: the star was busy and dropped what it was asked, so ask for live colours again
+          if (pushed is Map && pushed['error'] == 3 && isPreviewLive) {
+            Timer(const Duration(milliseconds: 300), () => liveSocket.sink.add('{"lv":true}'));
+          }
           if (pushed is Map<String, dynamic> && pushed['state'] is Map) {
             _applyStarState(pushed['state'] as Map<String, dynamic>);
             notifyListeners();
