@@ -152,6 +152,8 @@ class StarController extends ChangeNotifier {
   WebSocketChannel? _liveSocket;
   StreamSubscription<dynamic>? _liveSubscription;
   Timer? _reconnectTimer;
+  Timer? _liveCheckTimer;
+  bool _hasLiveFrame = false; // whether a live frame came since the last check
   bool _isDisposed = false;
   List<String> _paletteNames = [];
   final Map<int, String> _pendingPaint = {};
@@ -694,6 +696,7 @@ class StarController extends ChangeNotifier {
           return;
         }
         final liveBytes = message as Uint8List;
+        _hasLiveFrame = true;
         if (isLiveViewPaused || !isPreviewLive || liveBytes.length < 5 || liveBytes[0] != 76) return; // 'L' marks a live frame
         final firstColorByte = liveBytes[1] == 2 ? 4 : 2;
         final ledCount = geometry.ledCount;
@@ -715,6 +718,13 @@ class StarController extends ChangeNotifier {
       cancelOnError: true,
     );
     if (isPreviewLive) liveSocket.sink.add('{"lv":true}');
+    // WLED sends live colours to one client only, and drops the request when it arrives
+    // while the star is busy with another. So ask again whenever nothing has come.
+    _hasLiveFrame = false;
+    _liveCheckTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (!_hasLiveFrame && isPreviewLive && !isLiveViewPaused) liveSocket.sink.add('{"lv":true}');
+      _hasLiveFrame = false;
+    });
   }
 
   void _scheduleReconnect() {
@@ -727,6 +737,7 @@ class StarController extends ChangeNotifier {
 
   void _closeLiveSocket() {
     _reconnectTimer?.cancel();
+    _liveCheckTimer?.cancel();
     _liveSubscription?.cancel();
     _liveSocket?.sink.close();
     _liveSocket = null;
