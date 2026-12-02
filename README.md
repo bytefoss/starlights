@@ -7,8 +7,9 @@ shape of your star, so you control points and edges, not LED numbers.
 
 WLED's own page treats a star as one long strip. StarLights draws the strip the way it
 is bent: tap a point to recolour it, paint single LEDs with a finger, run
-animations that rise, ripple and spin across the real outline, and build the
-outline yourself when your star is not a plain five-point one.
+animations that rise, ripple and spin across the real outline. When your star is
+not a plain five-point one, point the phone's camera at it and the app works out
+the shape for you, or build the outline yourself.
 
 It talks to the star directly over your Wi-Fi. No account, no cloud, no ads.
 
@@ -68,26 +69,19 @@ How the star is drawn is yours to set, in Setup → Preview:
 A shape is the path the LED strip follows: a list of corners, and which LED sits
 on each one. Everything else in the app follows it.
 
+- **Map it with the camera**: prop the phone in front of the star and tap Start.
+  The app lights the LEDs one by one, sees where each sits, and works out the
+  corners and the LED on each, in about fifteen seconds. Keep the phone still.
 - **Start from a preset**: Star, Long and short, Bethlehem or Crossed, with any
   number of points and any inner-corner depth.
 - **Edit by hand**: drag any corner, add or remove corners, mirror one half onto
   the other, undo, and leave the path open if your strip does not come back to
-  its start. Lines through the middle are just corners dragged there.
-- **Match it to the real thing**: the selected corner's LED lights white on the
-  star; step it until it sits on that corner. LED numbers beside the drawing help
-  you find it.
-- **Or let the camera do it**: prop the phone in front of the star and the app
-  lights the LEDs one by one, sees where each sits, and works out the corners
-  and the LED on each. It needs the whole star in the picture and a phone that
-  stays still. The LEDs are told apart by colour, so it works in daylight too. A result that fits badly says so, and the
-  corner editor fixes what the camera got wrong.
-- **Or start from a photo**: pick a picture of the lit star and the app traces
-  its outline. A photo cannot tell which LED is where, so you then step one lit
-  LED onto a marked corner and say which way the strip runs. It suits stars of
-  every kind, not shapes whose lines cross.
+  its start. The selected corner's LED lights white on the star, to step onto
+  that corner.
+- **Trace it from a photo** of the lit star, then set which LED is where.
 
-| ![Starting from the Bethlehem preset](docs/screenshots/shape-presets.png) | ![Editing an eight-ray star corner by corner](docs/screenshots/shape-editor.png) | ![Corners dragged into a free-form shape](docs/screenshots/shape-freeform.png) |
-|---|---|---|
+| ![Mapping with the camera: a dot on every LED the app found on the real star](docs/screenshots/camera-map.png) | ![Starting from the Bethlehem preset](docs/screenshots/shape-presets.png) | ![Editing an eight-ray star corner by corner](docs/screenshots/shape-editor.png) | ![Corners dragged into a free-form shape](docs/screenshots/shape-freeform.png) |
+|---|---|---|---|
 
 The shape is saved on the star itself, as a small file called `star.json`, so
 every phone sees the same one. This is the whole configuration of a star:
@@ -108,8 +102,8 @@ every phone sees the same one. This is the whole configuration of a star:
   The LEDs between two corners are spread evenly along that edge.
 
 The example is a five-point star of 95 LEDs whose strip starts just after the
-top tip. You never need to write this by hand; the shape builder does, and
-Setup → Backup saves it along with everything else.
+top tip. You never need to write this by hand; the camera or the shape builder
+does, and Setup → Backup saves it along with everything else.
 
 ### Play: animate and paint
 
@@ -155,9 +149,9 @@ Animations keep playing with the screen off.
 
 ### More than one star
 
-Keep several stars, each with its own shape, and switch between them from the
-star's name. With two or more: all on, all off, one brightness for all, and
-"others copy this star".
+Keep several stars, each with its own shape. Tap the star's name to switch
+between them, add another, or remove one. With two or more: all on, all off, one
+brightness for all, and "others copy this star".
 
 ### Looking after the star
 
@@ -186,10 +180,10 @@ Or [build it yourself](#build-from-source).
 ## First run
 
 1. Put the phone on the same Wi-Fi as the star.
-2. Open the app. It searches the network for WLED devices; pick your star, or
-   type its address.
-3. If the star has no saved shape, the app offers to set one. It takes about two
-   minutes and makes taps and paint land on the right LEDs.
+2. Open the app. It searches the network for WLED devices; pick your star
+   (Blink flashes it), or type its address.
+3. If the star has no saved shape, pick the closest one or map it with the
+   camera.
 
 Give the star a fixed address in your router so the app keeps finding it.
 
@@ -242,6 +236,7 @@ your own it is signed with the debug key; see
 
 - Android only.
 - Home Wi-Fi only; there is no remote access.
+- Mapping with the camera is new and has been tried on one star, on a tripod.
 
 ## Contributing
 
