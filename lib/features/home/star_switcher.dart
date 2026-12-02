@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -39,7 +41,39 @@ class _StarSwitcher extends ConsumerWidget {
                 title: Text(saved.name),
                 subtitle: Text(saved.host),
                 selected: saved.host == star.host,
-                trailing: saved.host == star.host ? Icon(Icons.check, color: scheme.primary) : null,
+                // the filled star already marks the one on screen, so the end of the row is free for this
+                trailing: IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  tooltip: 'Remove ${saved.name}',
+                  color: scheme.onSurfaceVariant,
+                  onPressed: () async {
+                    final isCurrent = saved.host == star.host;
+                    final isLast = star.savedStars.length == 1;
+                    final isConfirmed = await confirmAction(
+                      context,
+                      icon: Icons.delete_outline,
+                      title: 'Remove ${saved.name}?',
+                      message:
+                          'The app will forget the star at ${saved.host}'
+                          '${isLast
+                              ? ', clear your favourites and go back to the first setup'
+                              : isCurrent
+                              ? ' and move to your next star'
+                              : ''}. '
+                          'The star keeps its presets, schedule and setup, and can be added again.',
+                      confirmLabel: 'Remove',
+                      cancelLabel: 'Keep',
+                    );
+                    if (!isConfirmed || !context.mounted) return;
+                    if (!isCurrent) return unawaited(star.disconnectStar(saved.host));
+                    // leave the star showing its own effect, not the corner markers
+                    if (star.calibrationCorner != null) await star.endCalibration();
+                    final isOnAnotherStar = await star.disconnectStar();
+                    if (!context.mounted) return;
+                    Navigator.pop(context);
+                    context.go(isOnAnotherStar ? AppRoutes.style : AppRoutes.welcome);
+                  },
+                ),
                 onTap: () {
                   Navigator.pop(context);
                   if (saved.host != star.host) star.changeHost(saved.host);

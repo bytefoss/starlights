@@ -539,12 +539,20 @@ class StarController extends ChangeNotifier {
     return failed;
   }
 
-  /// Forgets the current star. Nothing on the star itself is changed.
+  /// Forgets the current star, or the one at [starHost], which is then only taken
+  /// off the list. Nothing on the star itself is changed.
   /// With other stars saved the app moves to the first of them and answers true.
   /// With none left it forgets everything it kept on this phone (favourites and
   /// animation settings too), starts from the first-run setup again as if just
   /// installed, and answers false.
-  Future<bool> disconnectStar() async {
+  Future<bool> disconnectStar([String? starHost]) async {
+    // another star than the one on screen is only taken off the list
+    if (starHost != null && starHost != host) {
+      savedStars.removeWhere((saved) => saved.host == starHost);
+      await _writeSavedStars();
+      notifyListeners();
+      return true;
+    }
     savedStars.removeWhere((saved) => saved.host == host);
     await _writeSavedStars();
     calibrationCorner = null;
