@@ -483,8 +483,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Ticker
           final didMap = await Navigator.of(context).push(
             MaterialPageRoute<bool>(builder: (context) => const CameraMapperScreen()),
           );
-          // the mapped shape is applied but not saved yet: Setup is where it is saved
-          if (didMap == true) await _finishOnboarding(AppRoutes.setup);
+          if (didMap != true) return;
+          // A mapped shape has its LEDs matched already, so there is nothing left to do
+          // in Setup: it is saved to the star here and the app opens. Only if the star
+          // does not take it does the user land in Setup, where it can be saved again.
+          final isSaved = await ref.read(starProvider).saveCalibration();
+          if (!mounted) return;
+          if (!isSaved) showSnack(context, 'Could not save the shape to the star. Save it from Setup.');
+          await _finishOnboarding(isSaved ? AppRoutes.style : AppRoutes.setup);
         },
         icon: const Icon(Icons.photo_camera_outlined),
         label: const Text('Map it with the camera'),
