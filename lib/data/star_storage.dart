@@ -167,14 +167,15 @@ extension StarShape on StarController {
     _notifyListeners();
   }
 
-  /// Replaces the shape with a new set of corners, as the shape presets do. The LED
-  /// on each corner is kept when the number of corners is unchanged, and spread
-  /// evenly again when it is not.
-  void applyShape(List<Offset> cornerPoints, {bool isClosed = true}) => _reshapeStar(
+  /// Replaces the shape with a new set of corners, as the shape presets do. Without
+  /// [cornerLeds], which the camera mapper measures, the LED on each corner is kept
+  /// when the number of corners is unchanged, and spread evenly again when it is not.
+  void applyShape(List<Offset> cornerPoints, {bool isClosed = true, List<int>? cornerLeds}) => _reshapeStar(
     cornerPoints,
-    cornerPoints.length == geometry.cornerCount
-        ? geometry.cornerLeds
-        : StarGeometry.guessCornerLeds(geometry.ledCount, cornerPoints, isClosed: isClosed),
+    cornerLeds ??
+        (cornerPoints.length == geometry.cornerCount
+            ? geometry.cornerLeds
+            : StarGeometry.guessCornerLeds(geometry.ledCount, cornerPoints, isClosed: isClosed)),
     isClosed: isClosed,
   );
 

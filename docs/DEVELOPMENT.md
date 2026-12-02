@@ -60,6 +60,35 @@ Setup → **Shape** starts from a preset (Star, Long and short, Bethlehem, Cross
 with a point count and inner-corner depth, and **Edit corners by hand** lets you
 drag any corner on the drawing, add or remove corners, set the LED on each, and
 leave the path open. Lines through the middle are just corners dragged there.
+
+**Map with the camera** (`lib/features/setup/camera_mapper.dart`) does the same
+without hands: with every LED off it keeps one dark frame, then lights the LEDs
+one at a time over realtime UDP, in magenta, and takes the strongest spot of that
+colour that was not in the dark frame as that LED's place. It looks at colour, not
+brightness, and underexposes the picture first, so that daylight behind the star,
+which is bright but has little colour, does not drown the LEDs. The spot must stand
+clear of how much the rest of the picture is changing, the dark frame is taken
+again every 30 LEDs, and a box drawn on the picture limits where it looks. It waits for the spot to leave the last LED's
+place and hold still for two frames, not for a fixed time, so a slow frame cannot
+shift every LED by one; it holds the camera's exposure for the scan; and it
+lights the first LEDs again at the end to catch a phone that moved.
+`StarGeometry.mapLedPositions` turns the places into corners: the path is
+simplified to its bends, each corner is put where the lines through its two edges
+meet, and the fit (how far the seen LEDs sit from the fitted shape, in LED
+spacings) is shown with the result. One LED a frame is about five a second, so
+long strips take a while.
+
+For tuning the scan, a build made with `--dart-define=SCAN_DEBUG=true` writes
+what each scan saw (a line for every LED and three of the frames) to the app's
+own folder on the phone, `Android/data/com.bytefoss.starlights/files/`. Normal
+builds write nothing.
+
+**Use a photo instead**, on the same screen, traces the outline of a lit star in
+a picked photo (`findOutline`: the bright pixels, averaged in 240 directions out
+from their middle) and fits corners to it the same way. It gives the shape only;
+the first corner's LED and the strip's direction are then set by hand, and the
+LEDs spread evenly from there. Looking out from the middle, it cannot follow a
+crossed star or an open strip.
 **Undo** and **Mirror** help while editing. Parts, symmetry and the animations
 follow the shape.
 

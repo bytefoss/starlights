@@ -76,6 +76,15 @@ on each one. Everything else in the app follows it.
 - **Match it to the real thing**: the selected corner's LED lights white on the
   star; step it until it sits on that corner. LED numbers beside the drawing help
   you find it.
+- **Or let the camera do it**: prop the phone in front of the star and the app
+  lights the LEDs one by one, sees where each sits, and works out the corners
+  and the LED on each. It needs the whole star in the picture and a phone that
+  stays still. The LEDs are told apart by colour, so it works in daylight too. A result that fits badly says so, and the
+  corner editor fixes what the camera got wrong.
+- **Or start from a photo**: pick a picture of the lit star and the app traces
+  its outline. A photo cannot tell which LED is where, so you then step one lit
+  LED onto a marked corner and say which way the strip runs. It suits stars of
+  every kind, not shapes whose lines cross.
 
 | ![Starting from the Bethlehem preset](docs/screenshots/shape-presets.png) | ![Editing an eight-ray star corner by corner](docs/screenshots/shape-editor.png) | ![Corners dragged into a free-form shape](docs/screenshots/shape-freeform.png) |
 |---|---|---|
@@ -204,6 +213,9 @@ its clock every time it connects.
 - No account, no analytics, no ads.
 - **Microphone**: used only while a music animation plays. Sound is turned into
   light on the phone and is not stored or sent.
+- **Camera and photos**: the camera is used only while you map the star's shape
+  with it, and a photo only if you pick one for that. They are looked at on the
+  phone to find the LEDs and are not stored or sent.
 - **Location**: used only when you tap "Use this phone's location" for sunrise
   and sunset timers. It is rounded to about a kilometre and sent to the star,
   nowhere else.

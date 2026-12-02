@@ -1,4 +1,11 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- the camera maps the star's shape; a phone without one can still install the app -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" tools:node="replace"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- the camera package asks for this to save photos, which the app never does -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
     <!-- talk to the star on the local network; it only serves plain http -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- music animations listen through the microphone -->

@@ -13,6 +13,7 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/star_view.dart';
 import '../../data/star.dart';
 import '../../data/wled_client.dart';
+import '../setup/camera_mapper.dart';
 import '../setup/setup_screen.dart';
 
 enum _Step { find, connected, shape }
@@ -475,6 +476,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Ticker
           _finishOnboarding(AppRoutes.setup);
         },
         child: const Text('Use this shape'),
+      ),
+      const SizedBox(height: Spacing.sm),
+      OutlinedButton.icon(
+        onPressed: () async {
+          final didMap = await Navigator.of(context).push(
+            MaterialPageRoute<bool>(builder: (context) => const CameraMapperScreen()),
+          );
+          // the mapped shape is applied but not saved yet: Setup is where it is saved
+          if (didMap == true) await _finishOnboarding(AppRoutes.setup);
+        },
+        icon: const Icon(Icons.photo_camera_outlined),
+        label: const Text('Map it with the camera'),
       ),
       const SizedBox(height: Spacing.sm),
       Center(

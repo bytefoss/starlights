@@ -13,6 +13,7 @@ import '../../app/theme.dart';
 import '../../core/star_geometry.dart';
 import '../../core/widgets/common.dart';
 import '../../data/star.dart';
+import 'camera_mapper.dart';
 import '../../data/wled_releases.dart';
 
 /// Ready-made shapes to start from. Each answers the corners for a number of points
@@ -258,6 +259,15 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                   ),
                   icon: const Icon(Icons.auto_awesome_outlined),
                   label: const Text('Start from a preset'),
+                ),
+                const SizedBox(height: Spacing.sm),
+                // the camera sees where each LED is, so nothing has to be matched by hand
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context, rootNavigator: true).push(
+                    MaterialPageRoute<bool>(builder: (context) => const CameraMapperScreen()),
+                  ),
+                  icon: const Icon(Icons.photo_camera_outlined),
+                  label: const Text('Map with the camera'),
                 ),
               ]
               else ...[

@@ -193,6 +193,190 @@ class StarGeometry {
     ];
   }
 
+  /// Builds the shape from where a camera saw each LED, in strip order: any units,
+  /// x right and y down, null for an LED it did not see. The corners are where the
+  /// strip's path bends, each already tied to its LED. Null when too few LEDs were
+  /// seen to tell a shape.
+  ///
+  /// [ledPoints] are the measured places in drawing units, and [fitError] is how far
+  /// they sit, on average, from where the fitted shape puts them, in LED spacings.
+  ///
+  /// [bendTolerance] is how far a stretch of the path may bow and still count as one
+  /// straight edge, in the units of [positions]. It defaults to one LED spacing,
+  /// which suits LEDs seen one at a time; an outline traced from a photo is rougher
+  /// and passes more.
+  static ({StarGeometry geometry, List<Offset> ledPoints, double fitError})? mapLedPositions(
+    List<Offset?> positions, {
+    double? bendTolerance,
+  }) {
+    final ledCount = positions.length;
+    final seenLeds = [
+      for (var led = 0; led < ledCount; led++)
+        if (positions[led] != null) led,
+    ];
+    if (seenLeds.length < 6 || seenLeds.length < ledCount * 0.7) return null;
+
+    // an unseen LED sits between its seen neighbours, going round the strip
+    final points = List<Offset>.generate(ledCount, (led) {
+      if (positions[led] != null) return positions[led]!;
+      final before = seenLeds.lastWhere((seen) => seen < led, orElse: () => seenLeds.last);
+      final after = seenLeds.firstWhere((seen) => seen > led, orElse: () => seenLeds.first);
+      final gap = (after - before + ledCount) % ledCount;
+      final along = gap == 0 ? 0.0 : ((led - before + ledCount) % ledCount) / gap;
+      return Offset.lerp(positions[before]!, positions[after]!, along)!;
+    });
+
+    final gaps = [for (var led = 1; led < ledCount; led++) (points[led] - points[led - 1]).distance]..sort();
+    final spacing = math.max(gaps[gaps.length ~/ 2], 1e-6);
+    final isClosed = (points.first - points.last).distance < spacing * 2.5;
+
+    // Corners: the LEDs left when every stretch of the path that is straight to
+    // within one LED spacing is drawn as one line (Ramer-Douglas-Peucker).
+    final cornerSet = <int>{};
+    void keepBends(int first, int last) {
+      final lineStart = points[first % ledCount], lineEnd = points[last % ledCount];
+      final line = lineEnd - lineStart;
+      var farthest = -1;
+      var farthestDistance = bendTolerance ?? spacing;
+      for (var step = first + 1; step < last; step++) {
+        final point = points[step % ledCount] - lineStart;
+        final distance = line.distance < 1e-9
+            ? point.distance
+            : (line.dx * point.dy - line.dy * point.dx).abs() / line.distance;
+        if (distance > farthestDistance) {
+          farthest = step;
+          farthestDistance = distance;
+        }
+      }
+      if (farthest < 0) return;
+      cornerSet.add(farthest % ledCount);
+      keepBends(first, farthest);
+      keepBends(farthest, last);
+    }
+
+    if (isClosed) {
+      // a loop has no ends to start from: the LED farthest from the middle, and the one farthest from it
+      final middle = points.reduce((sum, point) => sum + point) / ledCount.toDouble();
+      var anchor = 0;
+      for (var led = 1; led < ledCount; led++) {
+        if ((points[led] - middle).distance > (points[anchor] - middle).distance) anchor = led;
+      }
+      var opposite = anchor;
+      for (var led = 0; led < ledCount; led++) {
+        if ((points[led] - points[anchor]).distance > (points[opposite] - points[anchor]).distance) opposite = led;
+      }
+      final oppositeStep = anchor + (opposite - anchor + ledCount) % ledCount;
+      cornerSet.addAll([anchor, opposite]);
+      keepBends(anchor, oppositeStep);
+      keepBends(oppositeStep, anchor + ledCount);
+    } else {
+      cornerSet.addAll([0, ledCount - 1]);
+      keepBends(0, ledCount - 1);
+    }
+    var cornerLeds = cornerSet.toList()..sort();
+    // Two corners one or two LEDs apart are one corner cut in two, which is what an
+    // unseen LED on a tip does: its place, guessed between its neighbours, lies across
+    // the tip. They become one corner on the LED between them.
+    for (var corner = 0; corner < cornerLeds.length && cornerLeds.length > 3; corner++) {
+      final next = (corner + 1) % cornerLeds.length;
+      if (!isClosed && next == 0) break;
+      final gap = (cornerLeds[next] - cornerLeds[corner] + ledCount) % ledCount;
+      if (gap > 2) continue;
+      cornerLeds[corner] = (cornerLeds[corner] + gap ~/ 2) % ledCount;
+      cornerLeds.removeAt(next);
+      corner--;
+    }
+    cornerLeds.sort();
+    if (cornerLeds.length < (isClosed ? 3 : 2)) return null;
+
+    // Each corner is then put where the straight lines through its two edges meet,
+    // which is steadier than any single LED's measured place.
+    ({Offset middle, Offset direction}) fitEdge(int fromCorner) {
+      final first = cornerLeds[fromCorner];
+      final length = (cornerLeds[(fromCorner + 1) % cornerLeds.length] - first + ledCount) % ledCount;
+      // the corner LEDs themselves sit on the bend, so they are left out when there are enough others
+      final inset = length >= 5 ? 1 : 0;
+      final edgePoints = [for (var step = inset; step <= length - inset; step++) points[(first + step) % ledCount]];
+      final middle = edgePoints.reduce((sum, point) => sum + point) / edgePoints.length.toDouble();
+      var spreadX = 0.0, spreadY = 0.0, spreadBoth = 0.0;
+      for (final point in edgePoints) {
+        final offset = point - middle;
+        spreadX += offset.dx * offset.dx;
+        spreadY += offset.dy * offset.dy;
+        spreadBoth += offset.dx * offset.dy;
+      }
+      return (middle: middle, direction: Offset.fromDirection(0.5 * math.atan2(2 * spreadBoth, spreadX - spreadY)));
+    }
+
+    final edgeLines = [for (var edge = 0; edge < (isClosed ? cornerLeds.length : cornerLeds.length - 1); edge++) fitEdge(edge)];
+    final cornerPoints = <Offset>[];
+    final refinedLeds = <int>[];
+    for (var corner = 0; corner < cornerLeds.length; corner++) {
+      final measured = points[cornerLeds[corner]];
+      final isPathEnd = !isClosed && (corner == 0 || corner == cornerLeds.length - 1);
+      var cornerPoint = measured;
+      if (!isPathEnd) {
+        final into = edgeLines[(corner - 1 + edgeLines.length) % edgeLines.length];
+        final out = edgeLines[corner % edgeLines.length];
+        final cross = into.direction.dx * out.direction.dy - into.direction.dy * out.direction.dx;
+        if (cross.abs() > 0.05) {
+          final between = out.middle - into.middle;
+          final along = (between.dx * out.direction.dy - between.dy * out.direction.dx) / cross;
+          final meeting = into.middle + into.direction * along;
+          // a meeting point far from the measured corner means the fit went wrong: keep the measurement
+          if ((meeting - measured).distance < spacing * 2) cornerPoint = meeting;
+        }
+      }
+      var nearestLed = cornerLeds[corner];
+      if (!isPathEnd) {
+        for (var shift = -2; shift <= 2; shift++) {
+          final led = (cornerLeds[corner] + shift + ledCount) % ledCount;
+          if ((points[led] - cornerPoint).distance < (points[nearestLed] - cornerPoint).distance) nearestLed = led;
+        }
+      }
+      cornerPoints.add(cornerPoint);
+      refinedLeds.add(nearestLed);
+    }
+    cornerLeds = refinedLeds;
+    if (cornerLeds.toSet().length != cornerLeds.length) return null;
+
+    // into drawing units: centred, the longer side reaching 100 each way
+    var box = Rect.fromPoints(cornerPoints.first, cornerPoints.first);
+    for (final point in cornerPoints) {
+      box = box.expandToInclude(Rect.fromPoints(point, point));
+    }
+    final scale = 100 / math.max(math.max(box.width, box.height) / 2, 1e-6);
+    Offset toDrawing(Offset point) => (point - box.center) * scale;
+    var drawnCorners = [for (final point in cornerPoints) toDrawing(point)];
+
+    // The app treats even corners as tips. On a closed shape with an even number of
+    // corners, start from the topmost of whichever half reaches farther out.
+    if (isClosed && cornerLeds.length.isEven) {
+      var evenReach = 0.0, oddReach = 0.0;
+      for (var corner = 0; corner < drawnCorners.length; corner++) {
+        if (corner.isEven) {
+          evenReach += drawnCorners[corner].distance;
+        } else {
+          oddReach += drawnCorners[corner].distance;
+        }
+      }
+      var firstCorner = evenReach >= oddReach ? 0 : 1;
+      for (var corner = firstCorner; corner < drawnCorners.length; corner += 2) {
+        if (drawnCorners[corner].dy < drawnCorners[firstCorner].dy) firstCorner = corner;
+      }
+      drawnCorners = [...drawnCorners.skip(firstCorner), ...drawnCorners.take(firstCorner)];
+      cornerLeds = [...cornerLeds.skip(firstCorner), ...cornerLeds.take(firstCorner)];
+    }
+
+    final geometry = StarGeometry(ledCount, drawnCorners, cornerLeds, isClosed: isClosed);
+    final ledPoints = [for (final point in points) toDrawing(point)];
+    var fitError = 0.0;
+    for (final led in seenLeds) {
+      fitError += ((geometry.ledPositions[led] ?? ledPoints[led]) - ledPoints[led]).distance;
+    }
+    return (geometry: geometry, ledPoints: ledPoints, fitError: fitError / seenLeds.length / (spacing * scale));
+  }
+
   List<StarPart> listLayoutParts(StarLayout layout) {
     if (layout == StarLayout.whole) {
       // every LED of the strip, also any the path does not reach

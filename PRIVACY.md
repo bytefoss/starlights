@@ -2,7 +2,7 @@
 
 **App:** StarLights (`com.bytefoss.starlights`)
 **Developer:** bytefoss
-**Effective date:** 1 December 2026
+**Effective date:** 2 December 2026
 
 ## Summary
 
@@ -22,6 +22,13 @@ with any internet request, GitHub's servers see the address it comes from.
 
 The microphone is used only while a music animation plays. Sound is turned into
 light on the phone. It is not stored and not sent anywhere.
+
+## Camera and photos
+
+The camera is used only while you map the star's shape with it. Each picture is
+looked at on the phone to find the one lit LED, then discarded. If you pick a
+photo of your star to trace its shape from, the app reads only that photo, on the
+phone. No photo or video is stored by the app or sent anywhere.
 
 ## Location
 
